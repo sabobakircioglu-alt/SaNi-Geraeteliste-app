@@ -341,14 +341,13 @@ function onRowInput(e){
 /* Kürzel -> kWh pro Betriebsstunde (Höchstleistung laut Herstellerdatenblatt).
    Reihenfolge: LÄNGSTE Kürzel zuerst, damit z. B. V4500 vor V10 und TTKQ vor Q greift. */
 var GERAETE_KWH = [
-  { prefix:'TTKQ',  kwh:0.362 },  // Trotec TTK Qube – Luftentfeuchter
-  { prefix:'V4500', kwh:0.35  },  // Trotec TTV 4500 – Hochleistungsventilator
-  { prefix:'A1000', kwh:0.30  },  // Husqvarna A1000 – Luftreiniger
-  { prefix:'V10',   kwh:0.10  },  // Trotec TFV 10 – Ventilator
-  { prefix:'125',   kwh:0.50  },  // Trotec TTK 125 S – Kondenstrockner
-  { prefix:'IR',    kwh:0.70  },  // Infrarotheizplatte 700 W
-  { prefix:'Q',     kwh:1.20  },  // Trotec Qube – Dämmschichttrockner
-  { prefix:'G',     kwh:0.95  }   // Monty Gobi – Kondenstrockner
+  { prefix:'TTKQ',     kwh:0.362 },  // TTK Qube        – Eingabe z.B. TTKQ0001
+  { prefix:'V4500',    kwh:0.35  },  // TTV 4500        – Eingabe z.B. V4500001
+  { prefix:'A1000',    kwh:0.30  },  // Luftreiniger    – Eingabe z.B. A1000001
+  { prefix:'IR-PLATTE',kwh:0.70  },  // Infrarotplatte  – Eingabe z.B. IR-Platte
+  { prefix:'V10',      kwh:0.10  },  // TFV 10          – Eingabe z.B. V100015
+  { prefix:'125',      kwh:0.50  },  // TTK 125         – Eingabe z.B. 125016
+  { prefix:'G',        kwh:0.95  }   // Monty Gobi      – Eingabe z.B. G0001
 ];
 
 /* Findet den kWh-Wert zu einer Gerätebezeichnung anhand des Anfangs-Kürzels. */

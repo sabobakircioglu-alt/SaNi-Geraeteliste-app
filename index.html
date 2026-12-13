@@ -147,7 +147,7 @@ table.meta td.lbl{width:40%}
 @media print{
 body{background:#fff}
 .bar{display:none}
-.page{box-shadow:none;margin:0;width:210mm;min-height:0;padding:6mm 9mm 5mm;font-size:10px}
+.page{box-shadow:none;margin:0;width:210mm;min-height:0;padding:6mm 14mm 5mm;font-size:10px}
 table.gl{break-inside:auto}
 table.gl tbody tr{break-inside:avoid;page-break-inside:avoid}
 table.gl tbody td{height:18px}
@@ -161,7 +161,7 @@ canvas.signature{height:48px}
 /* Wiederholende Kopfzeile beim Drucken */
 .print-running-head{
   display:flex;justify-content:space-between;align-items:flex-start;
-  padding:0 0 2mm 0;background:#fff;
+  padding:6mm 14mm 2mm 14mm;background:#fff;
   border-bottom:0.6mm solid #111;margin-bottom:4mm;
 }
 .prh-left{display:flex;flex-direction:column}
@@ -173,9 +173,9 @@ canvas.signature{height:48px}
 .print-firstpage-cover{display:none}
 .head{display:none}
 /* Abstand oben, damit die wiederholende Kopfzeile die Stammdaten nicht überlappt */
-.page{padding-top:6mm}
+.page{padding-top:0}
 }
-@page{size:A4;margin:10mm 0 0}
+@page{size:A4;margin:8mm 0 0}
 
 /* ===== App-Oberfläche (Übersicht / Speicherung) ===== */
 .app-bar{position:sticky;top:0;background:#1d3a5f;color:#fff;padding:10px 14px;z-index:20;display:flex;align-items:center;gap:10px;flex-wrap:wrap}

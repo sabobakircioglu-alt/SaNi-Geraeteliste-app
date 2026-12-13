@@ -218,7 +218,7 @@ canvas.signature{height:48px}
   <div class="overview-wrap">
     <h2>Meine Schadensfälle</h2>
     <button class="newbtn" onclick="newList()">+ Neue Geräteliste</button>
-    <input class="search" id="searchBox" placeholder="Suchen (Name, Schadennummer, Ort) …" oninput="renderOverview()">
+    <input class="search" id="searchBox" placeholder="Suchen (Name, Projektnummer, Ort) …" oninput="renderOverview()">
     <div id="cardList"></div>
   </div>
 </div>
@@ -251,7 +251,7 @@ canvas.signature{height:48px}
 
   <table class="meta">
     <tr><td class="lbl">Versicherung:</td><td><input type="text" data-meta="versicherung"></td></tr>
-    <tr><td class="lbl">Schadennummer:</td><td><input type="text" data-meta="schadennummer"></td></tr>
+    <tr><td class="lbl">Projektnummer:</td><td><input type="text" data-meta="schadennummer"></td></tr>
     <tr><td class="lbl">Name:</td><td><input type="text" data-meta="name"></td></tr>
     <tr><td class="lbl">Anschrift:</td><td><input type="text" data-meta="anschrift"></td></tr>
     <tr><td class="lbl">PLZ/Ort:</td><td><input type="text" data-meta="plzort"></td></tr>
@@ -558,7 +558,7 @@ async function renderOverview(){
   idx.forEach(function(it){
     var div=document.createElement('div'); div.className='card';
     var sub=[];
-    if(it.schadennummer) sub.push('Schaden-Nr. '+it.schadennummer);
+    if(it.schadennummer) sub.push('Projekt-Nr. '+it.schadennummer);
     if(it.plzort) sub.push(it.plzort);
     sub.push('geändert '+(it.updatedStr||''));
     var badge = it.done ? '<span class="badge fertig">Erledigt</span>' : '<span class="badge offen">Offen</span>';

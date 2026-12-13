@@ -108,9 +108,10 @@ table.gl thead th{vertical-align:bottom;padding:4px 2px;font-weight:700;line-hei
 table.gl tbody td{height:22px}
 table.gl tbody input[type=text]{border:0;text-align:center;font-size:10px}
 table.gl tbody input[type=date]{border:0;text-align:center;font-size:9px;width:100%;padding:0;background:transparent}
-col.c-sw{width:10%}col.c-zi{width:9%}col.c-ge{width:17%}
-col.c-au{width:11%}col.c-ab{width:11%}col.c-za{width:12%}
-col.c-ze{width:12%}col.c-st{width:10%}
+col.c-sw{width:10%}col.c-zi{width:9%}col.c-ge{width:15%}
+col.c-au{width:11%}col.c-ab{width:11%}col.c-za{width:11%}
+col.c-ze{width:11%}col.c-st{width:10%}
+.c-kwh{width:9%}
 
 /* Stromverbrauch-Zuordnung */
 .section{margin-top:14px}
@@ -121,7 +122,8 @@ table.strom th,table.strom td{border:1px solid #111;padding:3px 6px;font-size:10
 table.strom thead th{font-weight:700;background:transparent}
 table.strom td{height:22px}
 table.strom input[type=text]{border:0;text-align:left;font-size:10px}
-col.s-raum{width:18%}col.s-vor{width:31%}col.s-nach{width:31%}col.s-zaehler{width:20%}
+col.s-raum{width:18%}col.s-vor{width:25%}col.s-nach{width:25%}col.s-zaehler{width:16%}
+.s-kwh{width:16%}
 
 .sigrow{display:grid;grid-template-columns:1fr 1fr;gap:30px;margin-top:26px}
 .sig-spacer{display:none}
@@ -267,14 +269,15 @@ canvas.signature{height:48px}
 
   <table class="strom">
     <colgroup>
-      <col class="s-raum"><col class="s-vor"><col class="s-nach"><col class="s-zaehler">
+      <col class="s-raum"><col class="s-vor"><col class="s-nach"><col class="s-zaehler"><col class="s-kwh">
     </colgroup>
     <thead>
       <tr>
         <th>Stockwerk / ggf. Raum</th>
         <th>Stromkunde Vorname</th>
         <th>Nachname</th>
-        <th>Stromzähler</th>
+        <th>Standzeit gesamt (t)</th>
+        <th>kWh gesamt</th>
       </tr>
     </thead>
     <tbody id="stbody"></tbody>
@@ -283,12 +286,12 @@ canvas.signature{height:48px}
   <table class="gl">
     <colgroup>
       <col class="c-sw"><col class="c-zi"><col class="c-ge"><col class="c-au">
-      <col class="c-ab"><col class="c-za"><col class="c-ze"><col class="c-st">
+      <col class="c-ab"><col class="c-za"><col class="c-ze"><col class="c-st"><col class="c-kwh">
     </colgroup>
     <thead>
       <tr>
         <th>Stockwerk</th><th>Zimmer</th><th>Gerät</th><th>Aufbau</th>
-        <th>Abbau</th><th>Zähleranfang</th><th>Zählerende</th><th>Standzeit (t)</th>
+        <th>Abbau</th><th>Zähleranfang</th><th>Zählerende</th><th>Standzeit (t)</th><th>kWh</th>
       </tr>
     </thead>
     <tbody id="tbody"></tbody>
@@ -317,9 +320,9 @@ canvas.signature{height:48px}
 function makeRow(){
   var tr=document.createElement('tr');
   var html='';
-  for(var i=0;i<8;i++){
+  for(var i=0;i<9;i++){
     if(i===3||i===4){html+='<td><input type="text" placeholder="tt.mm.jjjj"></td>';}  // Aufbau / Abbau -> freie Eingabe, nichts geht verloren
-    else if(i===7){html+='<td><input type="text" readonly></td>';}  // Standzeit -> automatisch berechnet
+    else if(i===7||i===8){html+='<td><input type="text" readonly></td>';}  // Standzeit (7) & kWh (8) -> automatisch berechnet
     else{html+='<td><input type="text"></td>';}
   }
   tr.innerHTML=html;
@@ -335,17 +338,54 @@ function onRowInput(e){
     tbody.appendChild(makeRow());
   }
 }
+/* Kürzel -> kWh pro Betriebsstunde (Höchstleistung laut Herstellerdatenblatt).
+   Reihenfolge: LÄNGSTE Kürzel zuerst, damit z. B. V4500 vor V10 und TTKQ vor Q greift. */
+var GERAETE_KWH = [
+  { prefix:'TTKQ',  kwh:0.362 },  // Trotec TTK Qube – Luftentfeuchter
+  { prefix:'V4500', kwh:0.35  },  // Trotec TTV 4500 – Hochleistungsventilator
+  { prefix:'A1000', kwh:0.30  },  // Husqvarna A1000 – Luftreiniger
+  { prefix:'V10',   kwh:0.10  },  // Trotec TFV 10 – Ventilator
+  { prefix:'125',   kwh:0.50  },  // Trotec TTK 125 S – Kondenstrockner
+  { prefix:'IR',    kwh:0.70  },  // Infrarotheizplatte 700 W
+  { prefix:'Q',     kwh:1.20  },  // Trotec Qube – Dämmschichttrockner
+  { prefix:'G',     kwh:0.95  }   // Monty Gobi – Kondenstrockner
+];
+
+/* Findet den kWh-Wert zu einer Gerätebezeichnung anhand des Anfangs-Kürzels. */
+function kwhFuerGeraet(bezeichnung){
+  var s=(bezeichnung||'').trim().toUpperCase();
+  if(!s) return null;
+  for(var i=0;i<GERAETE_KWH.length;i++){
+    if(s.indexOf(GERAETE_KWH[i].prefix.toUpperCase())===0) return GERAETE_KWH[i].kwh;
+  }
+  return null;
+}
+
+function fmtNum(n){
+  if(n%1===0) return String(n);
+  return String(Math.round(n*100)/100).replace('.',',');
+}
+
 function calcStandzeit(tr){
   var inp=tr.querySelectorAll('input');
-  // Spalten: 5=Zähleranfang, 6=Zählerende, 7=Standzeit
+  // Spalten: 2=Gerät, 5=Zähleranfang, 6=Zählerende, 7=Standzeit, 8=kWh
   var anfang=parseFloat((inp[5].value||'').replace(',','.'));
   var ende=parseFloat((inp[6].value||'').replace(',','.'));
+  var standzeit=null;
   if(!isNaN(anfang)&&!isNaN(ende)&&ende>anfang){
-    var diff=ende-anfang;
-    // ganzzahlig ohne Nachkommastellen anzeigen, sonst gerundet auf 2 Stellen
-    inp[7].value=(diff%1===0)?String(diff):String(Math.round(diff*100)/100).replace('.',',');
+    standzeit=ende-anfang;
+    inp[7].value=fmtNum(standzeit);
   }else{
     inp[7].value='';
+  }
+  // kWh = Standzeit × kWh-Wert des Geräts (anhand Kürzel)
+  if(inp[8]){
+    var kwhWert=kwhFuerGeraet(inp[2]?inp[2].value:'');
+    if(standzeit!==null && kwhWert!==null){
+      inp[8].value=fmtNum(Math.round(standzeit*kwhWert*100)/100);
+    }else{
+      inp[8].value='';
+    }
   }
 }
 function rowHasContent(tr){
@@ -360,8 +400,8 @@ function addRows(n){var t=document.getElementById('tbody');for(var i=0;i<n;i++){
 function makeStromRow(){
   var tr=document.createElement('tr');
   var html='';
-  for(var i=0;i<4;i++){
-    if(i===3){html+='<td><input type="text" readonly></td>';}  // Stromzähler -> automatische Summe der Standzeiten
+  for(var i=0;i<5;i++){
+    if(i===3||i===4){html+='<td><input type="text" readonly></td>';}  // 3=Standzeit-Summe, 4=kWh-Summe (automatisch)
     else{html+='<td><input type="text"></td>';}
   }
   tr.innerHTML=html;
@@ -380,27 +420,40 @@ function addStromRows(n){var t=document.getElementById('stbody');for(var i=0;i<n
 
 // Summiert je Stromzeile die Standzeiten aller Geräte mit passendem Stockwerk
 function updateStromSummen(){
-  // 1) Standzeiten je Stockwerk aus der Gerätetabelle sammeln
-  var summen={};
+  // 1) Standzeiten UND kWh je Stockwerk aus der Gerätetabelle sammeln
+  var summen={};     // Standzeit-Summe je Stockwerk
+  var kwhSummen={};  // kWh-Summe je Stockwerk
   var grows=document.getElementById('tbody').querySelectorAll('tr');
   grows.forEach(function(tr){
     var inp=tr.querySelectorAll('input');
-    var stockwerk=(inp[0].value||'').trim().toLowerCase();   // Spalte 0 = Stockwerk
+    var stockwerk=(inp[0].value||'').trim().toLowerCase();         // Spalte 0 = Stockwerk
     var standzeit=parseFloat((inp[7].value||'').replace(',','.')); // Spalte 7 = Standzeit
+    var kwh=inp[8]?parseFloat((inp[8].value||'').replace(',','.')):NaN; // Spalte 8 = kWh
     if(stockwerk!==''&&!isNaN(standzeit)){
       summen[stockwerk]=(summen[stockwerk]||0)+standzeit;
     }
+    if(stockwerk!==''&&!isNaN(kwh)){
+      kwhSummen[stockwerk]=(kwhSummen[stockwerk]||0)+kwh;
+    }
   });
-  // 2) In jede Stromzeile die passende Summe schreiben
+  // 2) In jede Stromzeile die passenden Summen schreiben
   var srows=document.getElementById('stbody').querySelectorAll('tr');
   srows.forEach(function(tr){
     var inp=tr.querySelectorAll('input');
-    var key=(inp[0].value||'').trim().toLowerCase();          // Spalte 0 = Stockwerk/Raum
+    var key=(inp[0].value||'').trim().toLowerCase();  // Spalte 0 = Stockwerk/Raum
+    // Standzeit-Summe (Spalte 3)
     if(key!==''&&summen[key]!==undefined){
-      var s=summen[key];
-      inp[3].value=(s%1===0)?String(s):String(Math.round(s*100)/100).replace('.',',');
+      inp[3].value=fmtNum(Math.round(summen[key]*100)/100);
     }else{
       inp[3].value='';
+    }
+    // kWh-Summe (Spalte 4)
+    if(inp[4]){
+      if(key!==''&&kwhSummen[key]!==undefined){
+        inp[4].value=fmtNum(Math.round(kwhSummen[key]*100)/100);
+      }else{
+        inp[4].value='';
+      }
     }
   });
 }
@@ -508,7 +561,7 @@ function fillForm(data){
   (data.geraete||[]).forEach(function(row){
     var tr = makeRow(); tb.appendChild(tr);
     var inp = tr.querySelectorAll('input');
-    var vals = Array.isArray(row) ? row : objToRow(row, 8);
+    var vals = Array.isArray(row) ? row : objToRow(row, 9);
     vals.forEach(function(v,i){ if(inp[i]) inp[i].value = v; });
   });
   // immer ein paar Leerzeilen anhängen
@@ -519,7 +572,7 @@ function fillForm(data){
   (data.strom||[]).forEach(function(row){
     var tr = makeStromRow(); sb.appendChild(tr);
     var inp = tr.querySelectorAll('input');
-    var vals = Array.isArray(row) ? row : objToRow(row, 4);
+    var vals = Array.isArray(row) ? row : objToRow(row, 5);
     vals.forEach(function(v,i){ if(inp[i]) inp[i].value = v; });
   });
   addStromRows(Math.max(4 - (data.strom?data.strom.length:0), 2));
@@ -528,6 +581,11 @@ function fillForm(data){
   clearSig('sig1'); clearSig('sig2');
   if(data.sig1) drawSig('sig1', data.sig1);
   if(data.sig2) drawSig('sig2', data.sig2);
+  // Jede Gerätezeile neu berechnen (Standzeit + kWh), damit auch ältere
+  // gespeicherte Berichte die kWh-Werte automatisch bekommen.
+  document.getElementById('tbody').querySelectorAll('tr').forEach(function(tr){
+    calcStandzeit(tr);
+  });
   updateStromSummen();
 }
 function drawSig(id, dataUrl){

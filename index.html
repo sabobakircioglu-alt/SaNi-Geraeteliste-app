@@ -116,9 +116,6 @@ col.c-sw{width:10%}col.c-zi{width:9%}col.c-ge{width:15%}
 col.c-au{width:11%}col.c-ab{width:11%}col.c-za{width:11%}
 col.c-ze{width:11%}col.c-st{width:10%}
 .c-kwh{width:9%}
-/* kWh-Feld bei Zähler-Geräten (Q…, 1253…): wird selbst eingetragen – dezent markiert */
-input.kwh-manuell{background:#fff8e1}
-@media print{ input.kwh-manuell{background:transparent} }
 
 /* Stromverbrauch-Zuordnung */
 .section{margin-top:14px}
@@ -418,15 +415,18 @@ function calcStandzeit(tr){
   }
   if(inp[8]){
     var info=geraetInfo(inp[2]?inp[2].value:'');
+    inp[8].readOnly=true;
+    inp[8].classList.remove('kwh-manuell');
     if(info && info.zaehler){
-      // Gerät mit integriertem kWh-Zähler: Wert wird vom Nutzer selbst eingetragen.
-      // Feld beschreibbar lassen und Eingabe NICHT überschreiben.
-      inp[8].readOnly=false;
-      inp[8].classList.add('kwh-manuell');
+      // Gerät mit integriertem kWh-Zähler: der abgelesene Zählerstand IST in kWh.
+      // kWh = Zählerende − Zähleranfang (also direkt die "Standzeit"-Differenz).
+      if(standzeit!==null){
+        inp[8].value=fmtNum(standzeit);
+      }else{
+        inp[8].value='';
+      }
     }else{
-      // Gerät ohne Zähler: kWh = Standzeit × kWh/h, Feld automatisch + readonly.
-      inp[8].readOnly=true;
-      inp[8].classList.remove('kwh-manuell');
+      // Gerät ohne Zähler: kWh = Standzeit × kWh/h (Leistungsaufnahme).
       var kwhWert=info?info.kwh:null;
       if(standzeit!==null && kwhWert!==null && kwhWert!==undefined){
         inp[8].value=fmtNum(Math.round(standzeit*kwhWert*100)/100);

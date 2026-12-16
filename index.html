@@ -285,6 +285,7 @@ canvas.signature{height:48px}
 
   <table class="meta">
     <tr><td class="lbl">Versicherung:</td><td><input type="text" data-meta="versicherung"></td></tr>
+    <tr><td class="lbl">Schadennummer:</td><td><input type="text" data-meta="schadennr"></td></tr>
     <tr><td class="lbl">Projektnummer:</td><td><input type="text" data-meta="schadennummer"></td></tr>
     <tr><td class="lbl">Name:</td><td><input type="text" data-meta="name"></td></tr>
     <tr><td class="lbl">Anschrift:</td><td><input type="text" data-meta="anschrift"></td></tr>
@@ -832,5 +833,19 @@ if(window.fb){
 }else{
   window.addEventListener('firebase-ready', startApp);
 }
+</script>
+<script>
+// PDF-Dateiname beim Drucken/Speichern: Projektnummer Geräteliste Schadennummer
+(function(){
+  var oldTitle = null;
+  function val(key){ var el = document.querySelector('[data-meta="'+key+'"]'); return el ? el.value.trim() : ''; }
+  window.addEventListener('beforeprint', function(){
+    oldTitle = document.title;
+    document.title = [val('schadennummer'), 'Geräteliste', val('schadennr')].filter(function(x){ return x; }).join(' ');
+  });
+  window.addEventListener('afterprint', function(){
+    if (oldTitle !== null) { document.title = oldTitle; oldTitle = null; }
+  });
+})();
 </script>
 </body></html>

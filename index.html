@@ -116,6 +116,9 @@ col.c-sw{width:10%}col.c-zi{width:9%}col.c-ge{width:15%}
 col.c-au{width:11%}col.c-ab{width:11%}col.c-za{width:11%}
 col.c-ze{width:11%}col.c-st{width:10%}
 .c-kwh{width:9%}
+/* kWh-Feld bei Zähler-Geräten (Q…, 1253…): wird selbst eingetragen – dezent markiert */
+input.kwh-manuell{background:#fff8e1}
+@media print{ input.kwh-manuell{background:transparent} }
 
 /* Stromverbrauch-Zuordnung */
 .section{margin-top:14px}
@@ -366,24 +369,34 @@ function onRowInput(e){
 }
 /* Kürzel -> kWh pro Betriebsstunde (Höchstleistung laut Herstellerdatenblatt).
    Reihenfolge: LÄNGSTE Kürzel zuerst, damit z. B. V4500 vor V10 und TTKQ vor Q greift. */
+/* Geräte-Tabelle. zaehler:true = Gerät hat integrierten kWh-Zähler,
+   der eingetragene Wert ist bereits die fertige kWh (NICHT mit Standzeit multiplizieren).
+   Reihenfolge: längstes/spezifischstes Kürzel zuerst (z.B. '1253' vor '125', 'TTKQ' vor nichts). */
 var GERAETE_KWH = [
-  { prefix:'TTKQ',     kwh:0.362 },  // TTK Qube        – Eingabe z.B. TTKQ0001
-  { prefix:'V4500',    kwh:0.35  },  // TTV 4500        – Eingabe z.B. V4500001
-  { prefix:'A1000',    kwh:0.30  },  // Luftreiniger    – Eingabe z.B. A1000001
-  { prefix:'IR-PLATTE',kwh:0.70  },  // Infrarotplatte  – Eingabe z.B. IR-Platte
-  { prefix:'V10',      kwh:0.10  },  // TFV 10          – Eingabe z.B. V100015
-  { prefix:'125',      kwh:0.50  },  // TTK 125         – Eingabe z.B. 125016
-  { prefix:'G',        kwh:0.95  }   // Monty Gobi      – Eingabe z.B. G0001
+  { prefix:'TTKQ',     kwh:0.362, zaehler:false }, // TTK Qube         – z.B. TTKQ0001
+  { prefix:'V4500',    kwh:0.35,  zaehler:false }, // TTV 4500         – z.B. V4500001
+  { prefix:'A1000',    kwh:0.30,  zaehler:false }, // Luftreiniger     – z.B. A1000001
+  { prefix:'IR-PLATTE',kwh:0.70,  zaehler:false }, // Infrarotplatte   – z.B. IR-Platte
+  { prefix:'V10',      kwh:0.10,  zaehler:false }, // TFV 10           – z.B. V100015
+  { prefix:'1253',     kwh:null,  zaehler:true  }, // TTK 125 neu      – kWh-Zähler, Wert = kWh (z.B. 125301)
+  { prefix:'125',      kwh:0.58,  zaehler:false }, // TTK 125 alt      – z.B. 125016
+  { prefix:'Q',        kwh:null,  zaehler:true  }, // Qube 1. Gen      – kWh-Zähler, Wert = kWh (z.B. Q001)
+  { prefix:'G',        kwh:0.95,  zaehler:false }  // Monty Gobi       – z.B. G0001
 ];
 
-/* Findet den kWh-Wert zu einer Gerätebezeichnung anhand des Anfangs-Kürzels. */
-function kwhFuerGeraet(bezeichnung){
+/* Findet den Geräte-Eintrag zu einer Bezeichnung anhand des Anfangs-Kürzels. */
+function geraetInfo(bezeichnung){
   var s=(bezeichnung||'').trim().toUpperCase();
   if(!s) return null;
   for(var i=0;i<GERAETE_KWH.length;i++){
-    if(s.indexOf(GERAETE_KWH[i].prefix.toUpperCase())===0) return GERAETE_KWH[i].kwh;
+    if(s.indexOf(GERAETE_KWH[i].prefix.toUpperCase())===0) return GERAETE_KWH[i];
   }
   return null;
+}
+/* Rückwärtskompatibel: nur der kWh/h-Wert (für Nicht-Zähler-Geräte). */
+function kwhFuerGeraet(bezeichnung){
+  var g=geraetInfo(bezeichnung);
+  return (g && !g.zaehler) ? g.kwh : null;
 }
 
 function fmtNum(n){
@@ -403,13 +416,23 @@ function calcStandzeit(tr){
   }else{
     inp[7].value='';
   }
-  // kWh = Standzeit × kWh-Wert des Geräts (anhand Kürzel)
   if(inp[8]){
-    var kwhWert=kwhFuerGeraet(inp[2]?inp[2].value:'');
-    if(standzeit!==null && kwhWert!==null){
-      inp[8].value=fmtNum(Math.round(standzeit*kwhWert*100)/100);
+    var info=geraetInfo(inp[2]?inp[2].value:'');
+    if(info && info.zaehler){
+      // Gerät mit integriertem kWh-Zähler: Wert wird vom Nutzer selbst eingetragen.
+      // Feld beschreibbar lassen und Eingabe NICHT überschreiben.
+      inp[8].readOnly=false;
+      inp[8].classList.add('kwh-manuell');
     }else{
-      inp[8].value='';
+      // Gerät ohne Zähler: kWh = Standzeit × kWh/h, Feld automatisch + readonly.
+      inp[8].readOnly=true;
+      inp[8].classList.remove('kwh-manuell');
+      var kwhWert=info?info.kwh:null;
+      if(standzeit!==null && kwhWert!==null && kwhWert!==undefined){
+        inp[8].value=fmtNum(Math.round(standzeit*kwhWert*100)/100);
+      }else{
+        inp[8].value='';
+      }
     }
   }
 }

@@ -374,7 +374,7 @@ var GERAETE_KWH = [
   { prefix:'TTKQ',     kwh:0.362, zaehler:false }, // TTK Qube         – z.B. TTKQ0001
   { prefix:'V4500',    kwh:0.35,  zaehler:false }, // TTV 4500         – z.B. V4500001
   { prefix:'A1000',    kwh:0.30,  zaehler:false }, // Luftreiniger     – z.B. A1000001
-  { prefix:'IR-PLATTE',kwh:0.70,  zaehler:false }, // Infrarotplatte   – z.B. IR-Platte
+  { prefix:'IR-PLATTE',kwh:0.70,  zaehler:false, datum:true }, // Infrarotplatte – Standzeit aus Aufbau/Abbau (Tage × 24 h)
   { prefix:'V10',      kwh:0.10,  zaehler:false }, // TFV 10           – z.B. V100015
   { prefix:'1253',     kwh:null,  zaehler:true  }, // TTK 125 neu      – kWh-Zähler, Wert = kWh (z.B. 125301)
   { prefix:'125',      kwh:0.58,  zaehler:false }, // TTK 125 alt      – z.B. 125016
@@ -402,13 +402,33 @@ function fmtNum(n){
   return String(Math.round(n*100)/100).replace('.',',');
 }
 
+/* Liest ein Datum wie 5.1.27, 05.01.2027 oder 5.1.2027 (UTC, Uhrzeitumstellung egal). */
+function parseDatum(txt){
+  var m=(txt||'').trim().match(/^(\d{1,2})\.(\d{1,2})\.(\d{2}|\d{4})$/);
+  if(!m) return null;
+  var t=+m[1], mo=+m[2], j=+m[3]; if(j<100) j+=2000;
+  var d=Date.UTC(j,mo-1,t), dt=new Date(d);
+  if(dt.getUTCDate()!==t||dt.getUTCMonth()!==mo-1) return null;
+  return d;
+}
+
 function calcStandzeit(tr){
   var inp=tr.querySelectorAll('input');
-  // Spalten: 2=Gerät, 5=Zähleranfang, 6=Zählerende, 7=Standzeit, 8=kWh
+  // Spalten: 2=Gerät, 3=Aufbau, 4=Abbau, 5=Zähleranfang, 6=Zählerende, 7=Standzeit, 8=kWh
   var anfang=parseFloat((inp[5].value||'').replace(',','.'));
   var ende=parseFloat((inp[6].value||'').replace(',','.'));
   var standzeit=null;
-  if(!isNaN(anfang)&&!isNaN(ende)&&ende>anfang){
+  var gInfo=geraetInfo(inp[2]?inp[2].value:'');
+  if(gInfo && gInfo.datum){
+    // Infrarotplatte: Standzeit = (Abbau − Aufbau) in Tagen × 24 Stunden
+    var auf=parseDatum(inp[3].value), ab=parseDatum(inp[4].value);
+    if(auf!==null && ab!==null && ab>auf){
+      standzeit=Math.round((ab-auf)/86400000)*24;
+      inp[7].value=fmtNum(standzeit);
+    }else{
+      inp[7].value='';
+    }
+  }else if(!isNaN(anfang)&&!isNaN(ende)&&ende>anfang){
     standzeit=ende-anfang;
     inp[7].value=fmtNum(standzeit);
   }else{
